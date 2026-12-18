@@ -74,6 +74,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void FolderPath_Changed(object sender, TextChangedEventArgs e)
+    {
+        LeftItems.Clear();
+        RightItems.Clear();
+        RecheckButton.Visibility = Visibility.Collapsed;
+        StatusTextBlock.Visibility = Visibility.Collapsed;
+    }
+
     private async void Check_Click(object sender, RoutedEventArgs e)
     {
         if (_isChecking)
@@ -81,9 +89,6 @@ public partial class MainWindow : Window
 
         var leftRoot = LeftPathTextBox.Text.Trim().Trim('"');
         var rightRoot = RightPathTextBox.Text.Trim().Trim('"');
-
-        LeftItems.Clear();
-        RightItems.Clear();
 
         if (string.IsNullOrWhiteSpace(leftRoot) || string.IsNullOrWhiteSpace(rightRoot))
         {
@@ -99,6 +104,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        string[]? pathsToRecheck = null;
+        if (sender == RecheckButton)
+        {
+            // Both lists contain the same relative paths, including missing items.
+            pathsToRecheck = LeftItems.Select(item => item.RelativePath)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        else
+        {
+            LeftItems.Clear();
+            RightItems.Clear();
+            RecheckButton.Visibility = Visibility.Collapsed;
+        }
+
         _checkCts = new CancellationTokenSource();
         SetCheckingUi(true);
 
@@ -107,11 +126,15 @@ public partial class MainWindow : Window
             var progress = new Progress<ScanProgress>(UpdateProgressUi);
 
             var result = await Task.Run(
-                () => BuildComparisonResult(leftRoot, rightRoot, _checkCts.Token, progress),
+                () => BuildComparisonResult(leftRoot, rightRoot, pathsToRecheck, _checkCts.Token, progress),
                 _checkCts.Token);
 
+            _checkCts.Token.ThrowIfCancellationRequested();
             ApplyResult(result);
-            StatusTextBlock.Text = $"Done. {LeftItems.Count} differences listed.";
+            RecheckButton.Visibility = LeftItems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            StatusTextBlock.Text = pathsToRecheck == null
+                ? $"Done. {LeftItems.Count} differences listed."
+                : $"Rechecked {pathsToRecheck.Length} paths. Remaining differences: {LeftItems.Count}.";
         }
         catch (OperationCanceledException)
         {
@@ -197,6 +220,7 @@ public partial class MainWindow : Window
     private ComparisonResult BuildComparisonResult(
         string leftRoot,
         string rightRoot,
+        string[]? pathsToRecheck,
         CancellationToken token,
         IProgress<ScanProgress> progress)
     {
@@ -208,11 +232,32 @@ public partial class MainWindow : Window
         var leftFiles = new Dictionary<string, long>(cmp);
         var rightFiles = new Dictionary<string, long>(cmp);
 
-        progress.Report(new ScanProgress("Scanning left folder...", 0, 0));
-        ScanTree(leftRoot, leftFolders, leftFiles, token, progress, "left");
+        if (pathsToRecheck == null)
+        {
+            progress.Report(new ScanProgress("Scanning left folder...", 0, 0));
+            ScanTree(leftRoot, leftFolders, leftFiles, token, progress, "left");
 
-        progress.Report(new ScanProgress("Scanning right folder...", 0, 0));
-        ScanTree(rightRoot, rightFolders, rightFiles, token, progress, "right");
+            progress.Report(new ScanProgress("Scanning right folder...", 0, 0));
+            ScanTree(rightRoot, rightFolders, rightFiles, token, progress, "right");
+        }
+        else
+        {
+            var timer = Stopwatch.StartNew();
+            for (int i = 0; i < pathsToRecheck.Length; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                var rel = pathsToRecheck[i];
+                if (i == 0 || timer.ElapsedMilliseconds >= 200)
+                {
+                    progress.Report(new ScanProgress($"Rechecking {i + 1:N0} of {pathsToRecheck.Length:N0}",
+                        0, 0, rel));
+                    timer.Restart();
+                }
+
+                ReadEntry(leftRoot, rel, leftFolders, leftFiles);
+                ReadEntry(rightRoot, rel, rightFolders, rightFiles);
+            }
+        }
 
         progress.Report(new ScanProgress("Comparing differences...", 0, 0));
 
@@ -263,6 +308,19 @@ public partial class MainWindow : Window
         }
 
         return new ComparisonResult(leftItems, rightItems);
+    }
+
+    private static void ReadEntry(string root, string rel, HashSet<string> folders, Dictionary<string, long> files)
+    {
+        var entry = new FileInfo(BuildFullPath(root, rel));
+        var attributes = entry.Attributes;
+        if (attributes == (FileAttributes)(-1)) // The entry no longer exists on this side.
+            return;
+
+        if ((attributes & FileAttributes.Directory) == 0)
+            files[rel] = entry.Length;
+        else if ((attributes & FileAttributes.ReparsePoint) == 0)
+            folders.Add(rel);
     }
 
     private static void ScanTree(
@@ -438,6 +496,7 @@ public partial class MainWindow : Window
         BrowseLeftButton.IsEnabled = !isChecking;
         BrowseRightButton.IsEnabled = !isChecking;
         CheckButton.IsEnabled = !isChecking;
+        RecheckButton.IsEnabled = !isChecking;
         CancelButton.IsEnabled = isChecking;
 
         ScanProgressBar.Visibility = isChecking ? Visibility.Visible : Visibility.Collapsed;

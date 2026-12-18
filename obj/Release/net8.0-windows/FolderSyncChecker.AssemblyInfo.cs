@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("FolderSyncChecker")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d502c48f01259654574b3d9484eabca80cb285c5")]
 [assembly: System.Reflection.AssemblyProductAttribute("FolderSyncChecker")]
 [assembly: System.Reflection.AssemblyTitleAttribute("FolderSyncChecker")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

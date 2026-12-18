@@ -25,6 +25,7 @@
                 <Button x:Name="BrowseLeftButton" Content="Browse..." Padding="10,6" Margin="0,0,8,0"
                         Click="BrowseLeft_Click" DockPanel.Dock="Right"/>
                 <TextBox x:Name="LeftPathTextBox" Height="32"
+                         TextChanged="FolderPath_Changed"
                          AllowDrop="True"
                          PreviewDragEnter="FolderPath_Drag"
                          PreviewDragOver="FolderPath_Drag"
@@ -37,6 +38,11 @@
                 <Button x:Name="CheckButton" Content="Check" Padding="22,8" Height="32"
                     VerticalAlignment="Center" Margin="8,0"
                     Click="Check_Click"/>
+                <Button x:Name="RecheckButton" Content="Recheck" Padding="16,8" Height="32"
+                        VerticalAlignment="Center" Margin="8,0"
+                        Visibility="Collapsed"
+                        ToolTip="Check only the files and folders listed below."
+                        Click="Check_Click"/>
                 <Button x:Name="CancelButton" Content="Cancel" Padding="16,8" Height="32"
                         VerticalAlignment="Center" Margin="8,0,0,0"
                         IsEnabled="False"
@@ -48,6 +54,7 @@
                 <Button x:Name="BrowseRightButton" Content="Browse..." Padding="10,6" Margin="0,0,8,0"
                         Click="BrowseRight_Click" DockPanel.Dock="Right"/>
                 <TextBox x:Name="RightPathTextBox" Height="32"
+                         TextChanged="FolderPath_Changed"
                          AllowDrop="True"
                          PreviewDragEnter="FolderPath_Drag"
                          PreviewDragOver="FolderPath_Drag"

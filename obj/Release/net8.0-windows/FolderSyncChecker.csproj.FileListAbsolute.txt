@@ -17,3 +17,4 @@ C:\Users\goran\Documents\FolderSyncChecker\FolderSyncChecker\obj\Release\net8.0-
 C:\Users\goran\Documents\FolderSyncChecker\FolderSyncChecker\obj\Release\net8.0-windows\FolderSyncChecker.pdb
 C:\Users\goran\Documents\FolderSyncChecker\FolderSyncChecker\obj\Release\net8.0-windows\FolderSyncChecker.genruntimeconfig.cache
 C:\Users\goran\Documents\FolderSyncChecker\FolderSyncChecker\obj\Release\net8.0-windows\ref\FolderSyncChecker.dll
+C:\Users\goran\Documents\FolderSyncChecker\FolderSyncChecker\obj\Release\net8.0-windows\FolderSyncChecker.sourcelink.json
